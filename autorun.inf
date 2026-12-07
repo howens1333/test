@@ -1,0 +1,4 @@
+[AutoRun]
+icon=Setup.exe,0
+label=SE323
+open=Setup.exe
