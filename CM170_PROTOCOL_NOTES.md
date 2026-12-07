@@ -43,11 +43,13 @@ For a seven-byte command, the Windows-side feature buffer is therefore:
 00 43 01 00 00 00 00 07
 ```
 
-The command itself is sent through the output-report path in chunks. Each physical output report begins with a one-byte payload count, followed by that many command bytes. A seven-byte command therefore uses:
+The command itself is sent through the output-report path in chunks. The count-plus-payload portion of each packet begins with a one-byte payload count. The low-level Windows WriteFile helper wraps that portion in an output-report buffer with a leading zero report-ID slot. For a seven-byte command, the count-plus-payload portion is:
 
 ```text
 07 02 <command> 00 00 00 <sequence-or-zero> 03
 ```
+
+The Windows-side WriteFile buffer also has its leading zero report-ID slot. When translating this to IOKit, pass report ID 0 through the API's reportID argument and do not automatically duplicate it as an ordinary data byte.
 
 ### ReadData framing
 
