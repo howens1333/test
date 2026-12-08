@@ -33,15 +33,33 @@ Operation selectors observed in the feature header:
 
 - header[0] = `0x43`
 - header[1] = `0x01`
+- header[2] = low byte of length
 - header[3] = high byte of length
-- header[6] = low byte of length
-- unused header bytes are zero
+- header[4...7] = zero
 
-For a seven-byte command, the Windows-side feature buffer is therefore:
+For a seven-byte command, the eight-byte feature payload passed by the DLL is:
 
 ```text
-00 43 01 00 00 00 00 07
+43 01 07 00 00 00 00 00
 ```
+
+The Windows HID feature-report buffer includes its separate leading report-ID/reserved byte, so the corresponding Windows buffer is:
+
+```text
+00 43 01 07 00 00 00 00 00
+```
+
+### Disassembly evidence
+
+This layout is confirmed from the archived `HTUSB.dll` in this repository, not inferred from the current Swift implementation:
+
+- The DLL is PE32/i386 with image base `0x62000000`.
+- Its export table resolves `HTUSB_WriteCmd` to RVA `0x1D70`, VA `0x62001D70`.
+- At function entry, the 8-byte local feature buffer is zero-initialized.
+- The function copies the low byte of the length into feature-header offset 2, shifts the length right by 8, and writes the high byte at offset 3.
+- It passes a pointer to this 8-byte buffer and the length `8` to the internal feature-report helper.
+
+In the instruction stream, the low-byte store is `mov BYTE PTR [esp+0x1e],al` immediately before `add esp,0x4`; after that stack adjustment, the feature buffer begins at `[esp+0x18]`, making the store offset 2. The high-byte store is `mov BYTE PTR [esp+0x1b],al` after the adjustment, making it offset 3. The initial zero stores cover the remaining header bytes.
 
 The command itself is sent through the output-report path in chunks. The count-plus-payload portion of each packet begins with a one-byte payload count. The low-level Windows WriteFile helper wraps that portion in an output-report buffer with a leading zero report-ID slot. For a seven-byte command, the count-plus-payload portion is:
 
