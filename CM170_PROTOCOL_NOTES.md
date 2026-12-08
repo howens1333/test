@@ -176,6 +176,25 @@ SE323 also sends one-character commands `R`, `L`, `M`, `C`, `F`, and `N` through
 
 The Real-Time Graph's Run/Stop behavior is implemented by the Windows application's timer/graph flow; the live poller itself is the repeated `A` transaction. This is distinct from starting/stopping the meter's on-device Data Logger recording.
 
+### Important distinction: SE323 K reply versus R8080 K reply
+
+The original SE323 application analysis above records a 32-byte K/status response
+with `04` at byte 0, `05` at byte 31, and ASCII `323` at bytes 23–25. The
+independent R8080 protocol notes describe K as an opaque status reply and report
+the same `323` fragment at bytes 23–25, but do not establish a stable
+`04…05` envelope for every R8080 capture. For the CM-170 implementation,
+prefer the target SE323 application's static behavior over assuming the R8080
+response envelope is identical.
+
+The K request sent by SE323 is exactly
+`02 4B 00 00 00 00 03`; byte 5 is fixed at zero. It is not a rolling A-poll
+sequence. A measurement response is a separate `02…03` frame and has its own
+echoed tag at byte 30.
+
+The K response check is a protocol compatibility check, not unique proof of a
+Galaxy CM-170: the USB VID/PID identifies the Holtek bridge, and the `323`
+fragment is not a unique device serial number.
+
 ## Mac implementation checklist
 
 1. Implement the Windows HID feature/output/input framing using macOS IOKit semantics (report-ID handling requires careful translation).
